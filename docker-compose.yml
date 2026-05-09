@@ -1,0 +1,40 @@
+name: user-service-compose
+
+networks:
+  user-service-net:
+    driver: bridge
+
+
+services:
+  postgres:
+    image: mi_postgres:latest
+    networks:
+      - user-service-net
+    environment:
+      POSTGRES_DB: userservice
+      POSTGRES_USER: userservice
+      POSTGRES_PASSWORD: userservice
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck: #es una operacion que permite validar la salud del servicio 
+      test: ["CMD-SHELL", "pg_isready -U userservice -d userservice"]
+      interval: 5s #tiempo de espera que va a hacer el healthcheck entre cada prueba
+      timeout: 5s #tiempo de espera del healthcheck para recibir una respuesta del servidor
+      retries: 5 #numero de intentos que va a hacer el healthcheck antes de marcar el servicio como no saludable
+
+
+    
+  user-service:
+    image: user-service:latest
+    networks:
+      - user-service-net
+    ports:
+      - "8080:8080"
+    depends_on: #indica que el servicio user-service depende del servicio postgres, lo que significa que docker-compose se asegurará de que el servicio postgres esté en funcionamiento antes de iniciar el servicio user-service.
+      postgres:
+        condition: service_healthy  #condicion que indica que el servicio postgres debe estar saludable antes de iniciar el servicio user-service
+
+volumes:
+  postgres_data:
